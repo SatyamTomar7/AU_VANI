@@ -17,7 +17,8 @@ const envSchema = z.object({
   ELEVENLABS_API_KEY: z.string(),
   CORS_ORIGIN: z.string().url(),
   BANK_INTERNAL_SECRET: z.string().min(1),
-  ANALYTICS_TOKEN: z.string().min(1)
+  ANALYTICS_TOKEN: z.string().min(1),
+  ABSTENTION_THRESHOLD: z.coerce.number().min(0).max(1).optional()
 });
 
 export const env = envSchema.parse(process.env);

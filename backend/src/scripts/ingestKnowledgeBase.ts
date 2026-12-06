@@ -6,6 +6,7 @@ import mammoth from "mammoth";
 import { z } from "zod";
 import { postgres } from "../db/postgres";
 import { generateEmbeddings } from "../knowledge/embeddings";
+import { clearRatesCache } from "../knowledge/hybridRetriever";
 
 const sourceDocuments = [
   { basename: "CASA_TD_KB", sourceDoc: "CASA + TD KB" },
@@ -520,6 +521,7 @@ export async function ingestKnowledgeBase(): Promise<void> {
   } finally {
     client.release();
   }
+  clearRatesCache();
   await printRowCounts();
 }
 

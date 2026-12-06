@@ -8,6 +8,8 @@
     "data:inspect": "tsx src/scripts/inspectExcel.ts",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed-demo": "tsx src/scripts/seedDemoCustomers.ts",
+    "kb:calibrate": "tsx src/scripts/calibrateThreshold.ts",
+    "kb:try": "tsx src/scripts/tryRetriever.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
