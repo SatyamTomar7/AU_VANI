@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "db:ingest-bank": "tsx src/scripts/ingestBankData.ts",
+    "db:ingest-kb": "tsx src/scripts/ingestKnowledgeBase.ts",
     "data:inspect": "tsx src/scripts/inspectExcel.ts",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed-demo": "tsx src/scripts/seedDemoCustomers.ts",
@@ -16,6 +17,7 @@
     "express": "^4.21.2",
     "helmet": "^8.0.0",
     "ioredis": "^5.4.2",
+    "mammoth": "^1.13.1",
     "pdf-parse": "^1.1.1",
     "pg": "^8.13.1",
     "pino": "^9.6.0",
