@@ -1,0 +1,24 @@
+import dotenv from "dotenv";
+import { z } from "zod";
+
+dotenv.config();
+
+const envSchema = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535),
+  DATABASE_URL: z.string().url(),
+  REDIS_URL: z.string().url(),
+  LLM_PROVIDER: z.enum(["openai", "gemini"]),
+  OPENAI_API_KEY: z.string(),
+  GEMINI_API_KEY: z.string(),
+  STT_PROVIDER: z.enum(["sarvam", "deepgram"]),
+  TTS_PROVIDER: z.enum(["sarvam", "elevenlabs"]),
+  SARVAM_API_KEY: z.string(),
+  DEEPGRAM_API_KEY: z.string(),
+  ELEVENLABS_API_KEY: z.string(),
+  CORS_ORIGIN: z.string().url(),
+  BANK_INTERNAL_SECRET: z.string().min(1),
+  ANALYTICS_TOKEN: z.string().min(1)
+});
+
+export const env = envSchema.parse(process.env);
+export type Environment = z.infer<typeof envSchema>;

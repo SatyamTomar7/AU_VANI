@@ -1,0 +1,37 @@
+{
+  "name": "au-vani-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "db:ingest-bank": "tsx src/scripts/ingestBankData.ts",
+    "data:inspect": "tsx src/scripts/inspectExcel.ts",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:seed-demo": "tsx src/scripts/seedDemoCustomers.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "ioredis": "^5.4.2",
+    "pdf-parse": "^1.1.1",
+    "pg": "^8.13.1",
+    "pino": "^9.6.0",
+    "socket.io": "^4.8.1",
+    "uuid": "^11.0.5",
+    "xlsx": "^0.18.5",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.5",
+    "@types/pdf-parse": "^1.1.4",
+    "@types/pg": "^8.11.11",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
