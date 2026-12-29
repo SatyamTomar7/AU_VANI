@@ -20,6 +20,43 @@
 - `backend/src/scripts/tryRetriever.ts` — `export async function tryRetriever(): Promise<void>`
 - `backend/src/scripts/calibrateThreshold.ts` — `export async function calibrateThreshold(): Promise<void>`
 
+## Voice
+
+STT audio contract: every provider accepts a `Buffer` containing a RIFF/WAVE PCM file with 16 kHz sample rate, one channel, and 16-bit samples, matching the frontend audio encoding. Invalid audio is rejected with `UnsupportedAudioFormatError`.
+
+- `backend/src/voice/latencyTracker.ts` — `export type STTProviderName = "sarvam" | "deepgram"; export type TTSProviderName = "sarvam" | "elevenlabs"; export type LLMProviderName = "openai" | "gemini" | "groq" | "template"`
+- `backend/src/voice/latencyTracker.ts` — `export interface TurnTimestamps { t_vad_end: number | null; t_stt_done: number | null; t_llm_first_token: number | null; t_api_done: number | null; t_tts_first_byte: number | null; t_turn_complete: number | null }`
+- `backend/src/voice/latencyTracker.ts` — `export interface VoiceTurnUsage { stt_provider: STTProviderName; stt_seconds: number; llm_provider: LLMProviderName; llm_input_tokens: number; llm_output_tokens: number; tts_provider: TTSProviderName; tts_characters: number }`
+- `backend/src/voice/latencyTracker.ts` — `export interface VoiceTurnMetrics { timestamps: TurnTimestamps; ttfa_ms: number | null; turn_latency_ms: number | null; backend_lookup_ms: number | null; indicative_cost_inr: number }`
+- `backend/src/voice/latencyTracker.ts` — `export const INDICATIVE_UNIT_PRICES_INR`
+- `backend/src/voice/latencyTracker.ts` — `export class LatencyTracker { mark(event: keyof TurnTimestamps, atMs?: number): void; recordUsage(usage: Partial<VoiceTurnUsage>): void; snapshot(): VoiceTurnMetrics }`
+- `backend/src/voice/providerFallback.ts` — `export class ProviderTimeoutError extends Error`
+- `backend/src/voice/providerFallback.ts` — `export interface ProviderAttempt<T, Name extends string> { name: Name; run(signal: AbortSignal): Promise<T> }`
+- `backend/src/voice/providerFallback.ts` — `export interface ProviderFallbackResult<T, Name extends string> { value: T; providerUsed: Name; fallbackUsed: boolean }`
+- `backend/src/voice/providerFallback.ts` — `export async function runWithProviderFallback<T, Name extends string>(primary: ProviderAttempt<T, Name>, fallback: ProviderAttempt<T, Name>, timeoutMs: number, signal?: AbortSignal): Promise<ProviderFallbackResult<T, Name>>`
+- `backend/src/voice/stt/sttProvider.ts` — `export type VoiceLanguage = "en" | "hi" | "hinglish"; export type STTProviderName = "sarvam" | "deepgram"`
+- `backend/src/voice/stt/sttProvider.ts` — `export interface STTTranscription { transcript: string; language: VoiceLanguage; confidence: number | null }`
+- `backend/src/voice/stt/sttProvider.ts` — `export interface ISTTProvider { readonly provider: STTProviderName; transcribeChunk(audio: Buffer, languageHint?: VoiceLanguage, signal?: AbortSignal): Promise<STTTranscription> }`
+- `backend/src/voice/stt/audioFormat.ts` — `export const REQUIRED_SAMPLE_RATE_HZ: 16000`
+- `backend/src/voice/stt/audioFormat.ts` — `export class UnsupportedAudioFormatError extends Error`
+- `backend/src/voice/stt/audioFormat.ts` — `export function assertPcmWavFormat(audio: Buffer): void`
+- `backend/src/voice/stt/confidence.ts` — `export const LOW_CONFIDENCE: 0.55`
+- `backend/src/voice/stt/confidence.ts` — `export function effectiveConfidence(result: STTTranscription): number`
+- `backend/src/voice/stt/sarvamStt.ts` — `export class SarvamSTTProvider implements ISTTProvider; export const sarvamStt: SarvamSTTProvider`
+- `backend/src/voice/stt/deepgramStt.ts` — `export class DeepgramSTTProvider implements ISTTProvider; export const deepgramStt: DeepgramSTTProvider`
+- `backend/src/voice/stt/sttFactory.ts` — `export interface STTFactoryResult extends STTTranscription { provider_used: STTProviderName; fallback_used: boolean }`
+- `backend/src/voice/stt/sttFactory.ts` — `export interface STTFactory { transcribeChunk(audio: Buffer, languageHint?: VoiceLanguage, signal?: AbortSignal): Promise<STTFactoryResult> }`
+- `backend/src/voice/stt/sttFactory.ts` — `export function createSttFactory(providers?: Record<STTProviderName, ISTTProvider>, timeoutMs?: number): STTFactory; export const sttFactory: STTFactory`
+- `backend/src/voice/tts/ttsProvider.ts` — `export type TTSProviderName = "sarvam" | "elevenlabs"`
+- `backend/src/voice/tts/ttsProvider.ts` — `export interface ITTSProvider { synthesizeSentence(text: string, language: VoiceLanguage, signal: AbortSignal): Promise<Buffer> }`
+- `backend/src/voice/tts/sarvamTts.ts` — `export class SarvamTTSProvider implements ITTSProvider; export const sarvamTts: SarvamTTSProvider`
+- `backend/src/voice/tts/elevenLabsTts.ts` — `export class ElevenLabsTTSProvider implements ITTSProvider; export const elevenLabsTts: ElevenLabsTTSProvider`
+- `backend/src/voice/tts/ttsFactory.ts` — `export interface TTSFactoryResult { audio: Buffer; provider_used: TTSProviderName; fallback_used: boolean }`
+- `backend/src/voice/tts/ttsFactory.ts` — `export interface TTSFactory { synthesizeSentence(text: string, language: VoiceLanguage, signal: AbortSignal): Promise<TTSFactoryResult> }`
+- `backend/src/voice/tts/ttsFactory.ts` — `export function createTtsFactory(providers?: Record<TTSProviderName, ITTSProvider>, timeoutMs?: number): TTSFactory; export const ttsFactory: TTSFactory`
+- `backend/src/voice/tts/sentenceSplitter.ts` — `export class SentenceSplitter { push(token: string): string[]; flush(): string[] }`
+- `backend/src/voice/tts/sentenceSplitter.ts` — `export function splitSentences(text: string): string[]`
+
 ## Mock bank
 
 - `backend/src/mockBank/types.ts` — `export const INTEGRATION_MODE: "SIMULATED_BANK_INTEGRATION"`
@@ -50,7 +87,7 @@
 
 ## Audit and policy
 
-- `backend/src/audit/eventTypes.ts` — `export const AUDIT_EVENT_TYPES: readonly ["INTENT_DETECTED", "PII_REDACTED", "AUTH_INITIATED", "AUTH_VERIFIED", "AUTH_FAILED", "CLARIFICATION_ASKED", "CONFIRMATION_REQUESTED", "CONFIRMATION_RECEIVED", "CONFIRMATION_REJECTED", "MOCK_API_CALLED", "ACTION_VERIFIED_SUCCESS", "ACTION_FAILED", "POLICY_HARD_BLOCK", "KB_ABSTENTION", "LATENCY_METRICS", "ESCALATED", "CALL_CLOSED"]`
+- `backend/src/audit/eventTypes.ts` — `export const AUDIT_EVENT_TYPES: readonly ["INTENT_DETECTED", "PII_REDACTED", "AUTH_INITIATED", "AUTH_VERIFIED", "AUTH_FAILED", "CLARIFICATION_ASKED", "CONFIRMATION_REQUESTED", "CONFIRMATION_RECEIVED", "CONFIRMATION_REJECTED", "MOCK_API_CALLED", "ACTION_VERIFIED_SUCCESS", "ACTION_FAILED", "POLICY_HARD_BLOCK", "KB_ABSTENTION", "LATENCY_METRICS", "ESCALATED", "AUDIO_INTERRUPTED", "CALL_CLOSED"]`
 - `backend/src/audit/eventTypes.ts` — `export type AuditEventType = (typeof AUDIT_EVENT_TYPES)[number]`
 - `backend/src/audit/auditService.ts` — `export async function startAuditRecord(interactionId: string, language: "en" | "hi" | "hinglish"): Promise<void>`
 - `backend/src/audit/auditService.ts` — `export async function appendAuditEvent(interactionId: string, event: { type: AuditEventType; payload: Record<string, unknown> }): Promise<void>`
@@ -64,6 +101,7 @@
 - `backend/src/policy/sessionStore.ts` — `export async function getState(interactionId: string): Promise<CallSessionState | null>`
 - `backend/src/policy/sessionStore.ts` — `export async function saveState(state: CallSessionState): Promise<void>`
 - `backend/src/policy/sessionStore.ts` — `export async function createState(interactionId: string, language: CallLanguage): Promise<CallSessionState>`
+- `backend/src/policy/sessionStore.ts` — `export async function saveTurnFields(interactionId: string, fields: Partial<Pick<CallSessionState, "conversation_history" | "low_confidence_streak">>): Promise<void>`
 - `backend/src/policy/sessionStore.ts` — `export function isAuthValid(state: CallSessionState): boolean`
 - `backend/src/policy/authGate.ts` — `export interface SimulatedAuthInitiationResult { otp_sent: boolean; demo_otp_for_modal: string | null; masked_mobile: string }`
 - `backend/src/policy/authGate.ts` — `export type SimulatedOtpVerificationResult = { verified: true } | { verified: false; escalate?: "General Support" }`
@@ -79,6 +117,67 @@
 - `backend/src/policy/confirmationMatcher.ts` — `export type ConfirmationMatch = "CONFIRM" | "REJECT" | "UNCLEAR"`
 - `backend/src/policy/confirmationMatcher.ts` — `export function matchConfirmation(utterance: string, pendingAction: PendingConfirmationAction | null | undefined): ConfirmationMatch`
 - `backend/src/policy/policyEngine.ts` — `export interface StructuredIntent { intent: string; params?: Record<string, unknown>; entities?: Record<string, unknown>; parameters?: Record<string, unknown>; is_confirmation?: boolean }`
-- `backend/src/policy/policyEngine.ts` — `export interface ConfirmationPromptData { intent: string; prompt: string; card_last4?: string; channel?: CardChannel; block_type?: BlockType; priority?: "HIGH"; connect_to?: "Fraud Desk" | "Cards Team" | "Loans Team" | "General Support" }`
+- `backend/src/policy/policyEngine.ts` — `export interface ConfirmationPromptData { intent: string; prompt: string; card_category?: CardCategory; card_last4?: string; channel?: CardChannel; channel_enabled?: boolean; block_type?: BlockType; priority?: "HIGH"; connect_to?: "Fraud Desk" | "Cards Team" | "Loans Team" | "General Support" }`
 - `backend/src/policy/policyEngine.ts` — `export type PolicyDecision = { decision: "ALLOW_TIER_1"; intent: string } | { decision: "REQUIRE_AUTH" } | { decision: "ASK_CLARIFICATION"; field: string; options: { last4: string; label: string }[] } | { decision: "REQUIRE_CONFIRMATION"; prompt_data: ConfirmationPromptData } | { decision: "READ_RESULT"; intent: string; payload: Record<string, unknown> | Record<string, unknown>[] } | { decision: "READ_FAILED"; intent: string; reason: string } | { decision: "ACTION_VERIFIED_SUCCESS"; reference_id: string; payload: Record<string, unknown> } | { decision: "ACTION_FAILED"; reason: string; reference_id?: string } | { decision: "CONFIRMATION_REJECTED" } | { decision: "ESCALATE"; department: "Fraud Desk" | "Cards Team" | "Loans Team" | "General Support"; reason: string; payload?: Record<string, unknown> }`
 - `backend/src/policy/policyEngine.ts` — `export async function executePolicyDecision(interactionId: string, structuredIntent: StructuredIntent, rawUtterance: string): Promise<PolicyDecision>`
+
+## LLM
+
+- `backend/src/config/env.ts` — `export type Environment` includes `LLM_PROVIDER: "openai" | "gemini"` (defaults to `"gemini"`), `LLM_FALLBACK_PROVIDER: "groq" | "openai" | "none"` (defaults to `"none"`), optional `GROQ_API_KEY`, and `GROQ_MODEL` (defaults to `"openai/gpt-oss-20b"`)
+- `backend/src/llm/schemas.ts` — `export const intentEntitiesSchema`, `export const intentExtractionSchema`, `export const INTENT_JSON_SCHEMA`, `export const VERBAL_RESPONSE_JSON_SCHEMA`
+- `backend/src/llm/schemas.ts` — `export type IntentEntities`, `export type IntentExtraction`
+- `backend/src/llm/llmAdapter.ts` — `export type LlmApiProvider = "openai" | "gemini" | "groq"; export type LlmAnsweredBy = LlmApiProvider | "template"`
+- `backend/src/llm/llmAdapter.ts` — `export interface LlmPrimaryFailure { http_status: number | null; message: string }; export interface LlmCallDiagnostics { primary_failure?: LlmPrimaryFailure; circuit_breaker_open: boolean }`
+- `backend/src/llm/llmAdapter.ts` — `export interface LlmCallOptions { signal?: AbortSignal; provider?: LlmApiProvider; onDiagnostics?: (diagnostics: LlmCallDiagnostics) => void }; export class LlmUnavailableError extends Error { readonly statusCodes: readonly number[]; readonly diagnostics: LlmCallDiagnostics }`
+- `backend/src/llm/llmAdapter.ts` — `export type IntentHistoryEntry`, `export interface PendingIntentState`, `export interface TokenCounts { input_tokens: number; output_tokens: number; provider_used: LlmAnsweredBy }`, `export type IntentExtractionResult = IntentExtraction & { provider_used: LlmApiProvider }`, `export type PolicyPayload`, `export type SentenceCallback`
+- `backend/src/llm/llmAdapter.ts` — `export async function extractIntent(sanitizedText: string, history?: readonly IntentHistoryEntry[], pendingState?: PendingIntentState | null, options?: LlmCallOptions): Promise<IntentExtractionResult>`
+- `backend/src/llm/llmAdapter.ts` — `export async function streamVerbalResponse(policyPayload: PolicyPayload, language: ResponseLanguage, onSentence: SentenceCallback, signal: AbortSignal, providerOverride?: LlmApiProvider): Promise<TokenCounts>`
+- `backend/src/llm/templates.ts` — `export type ResponseLanguage`, `export type Department`, `export type FixedTemplatePayload`
+- `backend/src/llm/templates.ts` — `export function renderFixedTemplate(payload: FixedTemplatePayload, language: ResponseLanguage): string[] | null`
+- `backend/src/orchestrator/orchestrator.ts` — `export interface TurnInput { text: string; sttConfidence?: number | null }; export interface TurnHooks { onSentence?: SentenceCallback; onFiller?: (sentence: string) => void | Promise<void>; signal?: AbortSignal }`
+- `backend/src/orchestrator/orchestrator.ts` — `export type TurnDecisionKind = PolicyDecision["decision"] | "LOW_CONFIDENCE_REPEAT" | "LLM_UNAVAILABLE"; export interface TurnResult { spoken_text: string; decision: TurnDecisionKind; intent: string; tier: RiskTier; entities: Record<string, unknown>; department?: "Fraud Desk" | "Cards Team" | "Loans Team" | "General Support"; provider_used?: LlmAnsweredBy; latency: VoiceTurnMetrics; audit_event_types: AuditEventType[] }`
+- `backend/src/orchestrator/orchestrator.ts` — `export interface HandoffService { handoff(interactionId: string, intent: string, reason: string): Promise<Department> }; export function setHandoffService(service?: HandoffService): void`
+- `backend/src/orchestrator/orchestrator.ts` — `export async function handleTurn(interactionId: string, input: TurnInput, hooks?: TurnHooks): Promise<TurnResult>`
+- `backend/src/orchestrator/orchestrator.ts` — `export interface OtpSubmitResult { verification: SimulatedOtpVerificationResult; turn?: TurnResult }; export async function handleOtpSubmit(interactionId: string, otp: string): Promise<OtpSubmitResult>`
+- `backend/src/scripts/tryLlm.ts` — `export async function tryLlm(): Promise<void>`
+
+## Call Socket.IO namespace
+
+`backend/src/voice/callSocketHandler.ts` — `export function registerCallNamespace(io: Server): void`; registers the `/call` and authenticated `/supervisor` namespaces.
+
+| Event | Direction | Payload |
+|---|---|---|
+| `call:start` | Client -> server | `{}` |
+| `audio:utterance` | Client -> server | `{ audio: Buffer, client_ts: number }` |
+| `text:utterance` | Client -> server | `{ text: string }` |
+| `audio:barge_in` | Client -> server | `{}` |
+| `auth:initiate` | Client -> server | `{ mobile: string }` |
+| `auth:submit_otp` | Client -> server | `{ otp: string }` |
+| `call:end` | Client -> server | `{}` |
+| `disconnect` | Client -> server | Socket.IO disconnect event; no payload |
+| `call:started` | Server -> client | `{ interactionId: string }` |
+| `transcript:update` | Server -> client | `{ role: "user" \| "assistant", text: string, tts_available?: boolean }`; `text` is privacy-filtered |
+| `audio:chunk` | Server -> client | `{ audio: Buffer, content_type: "audio/wav" \| "audio/mpeg", sentence_index: number }` |
+| `audio:flush` | Server -> client | `{}` |
+| `auth:otp_sent` | Server -> client | `{ masked_mobile: string, demo_otp_for_modal: string \| null }` |
+| `auth:result` | Server -> client | `{ verified: true } \| { verified: false, escalate?: "General Support" }` |
+| `auth:required` | Server -> client | `{ intent: string }` |
+| `call:escalated` | Server -> client | `{ department: "Fraud Desk" \| "Cards Team" \| "Loans Team" \| "General Support" }` |
+| `call:ended` | Server -> client | `{}` |
+| `error` | Server -> client | `{ code: string }` |
+
+## Handoff and supervisor namespace
+
+- `backend/src/handoff/types.ts` — `export interface SupervisorContextCard { interaction_id: string; department: Department; priority: "NORMAL" | "HIGH"; customer_name: string | null; masked_cif: string | null; masked_mobile: string | null; detected_language: CallLanguage; sentiment: CallSentiment; auth_status: "VERIFIED" | "UNVERIFIED"; intent_summary: string; actions_taken: string[]; escalation_reason: string; masked_transcript: string; timestamp: string; integration_mode: "SIMULATED_BANK_INTEGRATION" }`
+- `backend/src/handoff/handoffService.ts` — `export function determineDepartment(intent: string, sentiment: CallSentiment, reason: string): Department`
+- `backend/src/handoff/handoffService.ts` — `export async function buildContextCard(interactionId: string): Promise<SupervisorContextCard>`
+- `backend/src/handoff/handoffService.ts` — `export function performHandoff(interactionId: string, intent: string, reason: string): Promise<Department>`
+- `backend/src/handoff/handoffService.ts` — `export interface CallFinalization { outcome: "ANSWERED" | "ACTION_COMPLETED" | "WARM_TRANSFER"; escalated_to: Department | null }; export function finalizeCall(interactionId: string, escalatedTo?: Department | null): Promise<CallFinalization>`
+- `backend/src/handoff/handoffService.ts` — `export function registerSupervisorNamespace(io: Server): void`
+
+The supervisor namespace requires `{ token: ANALYTICS_TOKEN }` in the Socket.IO handshake auth object.
+
+| Event | Direction | Payload |
+|---|---|---|
+| `handoff:incoming` | Server -> supervisor client | `SupervisorContextCard` |
+| `handoff:backlog` | Server -> supervisor client | `SupervisorContextCard[]` (up to 50 recent cards) |

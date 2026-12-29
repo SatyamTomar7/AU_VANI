@@ -88,8 +88,10 @@ interface PendingPolicyContext {
 export interface ConfirmationPromptData {
   intent: string;
   prompt: string;
+  card_category?: CardCategory;
   card_last4?: string;
   channel?: CardChannel;
+  channel_enabled?: boolean;
   block_type?: BlockType;
   priority?: "HIGH";
   connect_to?: Department;
@@ -589,6 +591,17 @@ function resolveClarification(
   }
 
   const words = utterance.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  options.forEach((option, index) => {
+    const labelWords = option.label.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    if (
+      labelWords.length > 0 &&
+      words.some((_, start) =>
+        labelWords.every((word, offset) => words[start + offset] === word),
+      )
+    ) {
+      candidateIndexes.add(index);
+    }
+  });
   const firstWords = new Set(["first", "pehla", "pehli", "पहला", "पहली"]);
   const secondWords = new Set(["second", "doosra", "doosri", "दूसरा", "दूसरी"]);
   if (words.some((word) => firstWords.has(word))) {
@@ -777,6 +790,7 @@ function confirmationPrompt(
     return {
       intent,
       prompt: `Confirm ${blockType.toLowerCase()} block for ${category} card ${last4}?`,
+      card_category: params.card_category as CardCategory,
       card_last4: last4,
       block_type: blockType,
     };
@@ -789,8 +803,10 @@ function confirmationPrompt(
     return {
       intent,
       prompt: `Confirm ${enabled ? "enabling" : "disabling"} ${channel} for ${category} card ${last4}?`,
+      card_category: params.card_category as CardCategory,
       card_last4: last4,
       channel,
+      channel_enabled: enabled,
     };
   }
   return distressed
@@ -921,8 +937,24 @@ async function executePendingWrite(
         prompt_data: {
           intent: pending.intent,
           prompt: pending.confirmation_prompt,
+          ...(pending.params.card_category === "DEBIT" ||
+          pending.params.card_category === "CREDIT"
+            ? { card_category: pending.params.card_category }
+            : {}),
           ...(typeof pending.params.card_last4 === "string"
             ? { card_last4: maskLast4(pending.params.card_last4) }
+            : {}),
+          ...(pending.params.channel === "ECOM" ||
+          pending.params.channel === "POS" ||
+          pending.params.channel === "ATM"
+            ? { channel: pending.params.channel }
+            : {}),
+          ...(typeof pending.params.enabled === "boolean"
+            ? { channel_enabled: pending.params.enabled }
+            : {}),
+          ...(pending.params.block_type === "TEMPORARY" ||
+          pending.params.block_type === "PERMANENT"
+            ? { block_type: pending.params.block_type }
             : {}),
           ...(pending.params.priority === "HIGH"
             ? { priority: "HIGH" as const }

@@ -1,6 +1,6 @@
 export type STTProviderName = "sarvam" | "deepgram";
 export type TTSProviderName = "sarvam" | "elevenlabs";
-export type LLMProviderName = "openai" | "gemini";
+export type LLMProviderName = "openai" | "gemini" | "groq" | "template";
 
 export interface TurnTimestamps {
   t_vad_end: number | null;
@@ -41,6 +41,8 @@ export const INDICATIVE_UNIT_PRICES_INR = {
   llm_usd_per_million_tokens: {
     openai_gpt_4o_mini: { input: 0.15, output: 0.6 },
     gemini_2_5_flash: { input: 0.3, output: 2.5 },
+    groq_gpt_oss_20b: { input: 0.17, output: 0.36 },
+    template: { input: 0, output: 0 },
   },
   tts_inr_per_thousand_characters: {
     sarvam_bulbul_v4_flash: 2,
@@ -87,8 +89,13 @@ function costInr(usage: VoiceTurnUsage): number {
     usage.llm_provider === "openai"
       ? INDICATIVE_UNIT_PRICES_INR.llm_usd_per_million_tokens
           .openai_gpt_4o_mini
-      : INDICATIVE_UNIT_PRICES_INR.llm_usd_per_million_tokens
-          .gemini_2_5_flash;
+      : usage.llm_provider === "gemini"
+        ? INDICATIVE_UNIT_PRICES_INR.llm_usd_per_million_tokens
+            .gemini_2_5_flash
+        : usage.llm_provider === "groq"
+          ? INDICATIVE_UNIT_PRICES_INR.llm_usd_per_million_tokens
+              .groq_gpt_oss_20b
+          : INDICATIVE_UNIT_PRICES_INR.llm_usd_per_million_tokens.template;
   const llmCost =
     ((usage.llm_input_tokens * llmPrices.input +
       usage.llm_output_tokens * llmPrices.output) /

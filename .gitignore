@@ -1,5 +1,8 @@
 node_modules
 dist
 .env
-data/
+data/*
+!data/kb/
+data/kb/*
+!data/kb/rates_structured.json.template
 reports/

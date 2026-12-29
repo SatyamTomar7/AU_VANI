@@ -15,6 +15,7 @@ export const AUDIT_EVENT_TYPES = [
   "KB_ABSTENTION",
   "LATENCY_METRICS",
   "ESCALATED",
+  "AUDIO_INTERRUPTED",
   "CALL_CLOSED",
 ] as const;
 

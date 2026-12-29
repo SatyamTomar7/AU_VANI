@@ -1,0 +1,10 @@
+[
+  {
+    "category": "TODO: category",
+    "product_name": "TODO: product name",
+    "tenure_or_slab": "TODO: tenure or slab",
+    "rate_percent": null,
+    "senior_citizen_rate": null,
+    "charges_or_notes": "TODO: replace with source-backed notes"
+  }
+]

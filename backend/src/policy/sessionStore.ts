@@ -41,6 +41,18 @@ export interface CallSessionState {
   sentiment: CallSentiment;
 }
 
+const emptyObjectAsArray = <T extends z.ZodTypeAny>(arraySchema: T) =>
+  z.preprocess(
+    (value) =>
+      typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value) &&
+      Object.keys(value).length === 0
+        ? []
+        : value,
+    arraySchema,
+  );
+
 const sessionStateSchema = z.object({
   interactionId: z.string().min(1),
   language: z.enum(["en", "hi", "hinglish"]),
@@ -69,17 +81,19 @@ const sessionStateSchema = z.object({
     })
     .nullable(),
   pending_intent_after_auth: z.string().nullable(),
-  conversation_history: z.array(
-    z.object({
-      role: z.enum(["user", "assistant"]),
-      text: z.string(),
-      intent: z.string().optional(),
-      entity_context: z.record(z.unknown()).optional(),
-    }),
+  conversation_history: emptyObjectAsArray(
+    z.array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string(),
+        intent: z.string().optional(),
+        entity_context: z.record(z.unknown()).optional(),
+      }),
+    ),
   ),
   low_confidence_streak: z.number().int().nonnegative(),
   clarification_count: z.number().int().nonnegative(),
-  actions_taken: z.array(z.string()),
+  actions_taken: emptyObjectAsArray(z.array(z.string())),
   sentiment: z.enum(["NEUTRAL", "FRUSTRATED", "DISTRESSED"]),
 });
 
@@ -196,6 +210,70 @@ export async function saveState(state: CallSessionState): Promise<void> {
     "EX",
     CALL_SESSION_TTL_SECONDS,
   );
+}
+
+export async function saveTurnFields(
+  interactionId: string,
+  fields: Partial<Pick<
+    CallSessionState,
+    "conversation_history" | "low_confidence_streak"
+  >>,
+): Promise<void> {
+  const parsedFields = z
+    .object({
+      conversation_history: sessionStateSchema.shape.conversation_history.optional(),
+      low_confidence_streak: z.number().int().nonnegative().optional(),
+    })
+    .strict()
+    .parse(fields);
+  const sanitizedFields = z
+    .object({
+      conversation_history: sessionStateSchema.shape.conversation_history.optional(),
+      low_confidence_streak: z.number().int().nonnegative().optional(),
+    })
+    .strict()
+    .parse(sanitizeSessionValue(parsedFields));
+  const historyEntries = sanitizedFields.conversation_history?.slice(-2);
+  const client = redis.duplicate();
+  const key = sessionKey(interactionId);
+
+  try {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await client.watch(key);
+      const value = await client.get(key);
+      if (value === null) {
+        await client.unwatch();
+        throw new Error("CALL_SESSION_NOT_FOUND");
+      }
+
+      const state = sessionStateSchema.parse(JSON.parse(value));
+      const conversationHistory = historyEntries
+        ? [...state.conversation_history, ...historyEntries].slice(-40)
+        : state.conversation_history;
+      const nextState: CallSessionState = {
+        ...state,
+        ...(historyEntries ? { conversation_history: conversationHistory } : {}),
+        ...(sanitizedFields.low_confidence_streak === undefined
+          ? {}
+          : { low_confidence_streak: sanitizedFields.low_confidence_streak }),
+      };
+      const transaction = client
+        .multi()
+        .set(
+          key,
+          JSON.stringify(nextState),
+          "EX",
+          CALL_SESSION_TTL_SECONDS,
+        );
+      const result = await transaction.exec();
+      if (result !== null) {
+        return;
+      }
+    }
+    throw new Error("CALL_SESSION_UPDATE_CONFLICT");
+  } finally {
+    await client.quit();
+  }
 }
 
 export async function createState(
