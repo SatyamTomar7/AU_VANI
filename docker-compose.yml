@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: au_vani
       POSTGRES_PASSWORD: au_vani_local
     ports:
-      - "5432:5432"
+      - "5434:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U au_vani -d au_vani"]
       interval: 5s
