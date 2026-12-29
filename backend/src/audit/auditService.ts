@@ -161,6 +161,18 @@ async function flushEvents(interactionId: string): Promise<void> {
   }
 }
 
+export async function flushAuditEvents(): Promise<void> {
+  const results = await Promise.allSettled(
+    [...eventBuffers.keys()].map((interactionId) => flushEvents(interactionId)),
+  );
+  const failed = results.find(
+    (result): result is PromiseRejectedResult => result.status === "rejected",
+  );
+  if (failed) {
+    throw failed.reason;
+  }
+}
+
 export async function startAuditRecord(
   interactionId: string,
   language: "en" | "hi" | "hinglish",

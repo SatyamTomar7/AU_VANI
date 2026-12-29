@@ -157,7 +157,7 @@ interface ProviderResult<T> {
 }
 
 const retryableStatuses = new Set([429, 500, 502, 503, 504]);
-let circuitProvider: "openai" | "gemini" | null = null;
+let circuitProvider: LlmApiProvider | null = null;
 let consecutivePrimaryFailures = 0;
 let circuitOpenUntil = 0;
 let primaryFailureStatusCodes: readonly number[] = [];
@@ -333,7 +333,7 @@ async function callProviderWithRetries<T>(
   }
 }
 
-function resetCircuitForPrimary(provider: "openai" | "gemini"): void {
+function resetCircuitForPrimary(provider: LlmApiProvider): void {
   if (circuitProvider !== provider) {
     circuitProvider = provider;
     consecutivePrimaryFailures = 0;
@@ -346,7 +346,7 @@ function resetCircuitForPrimary(provider: "openai" | "gemini"): void {
   }
 }
 
-function recordPrimarySuccess(provider: "openai" | "gemini"): void {
+function recordPrimarySuccess(provider: LlmApiProvider): void {
   resetCircuitForPrimary(provider);
   consecutivePrimaryFailures = 0;
   circuitOpenUntil = 0;
@@ -358,7 +358,7 @@ function recordPrimarySuccess(provider: "openai" | "gemini"): void {
 }
 
 function recordPrimaryFailure(
-  provider: "openai" | "gemini",
+  provider: LlmApiProvider,
   failure: ProviderCallFailure,
 ): void {
   resetCircuitForPrimary(provider);
@@ -379,7 +379,7 @@ function recordPrimaryFailure(
 }
 
 function getFallbackProvider(
-  primary: "openai" | "gemini",
+  primary: LlmApiProvider,
 ): LlmApiProvider | null {
   const configured = env.LLM_FALLBACK_PROVIDER ?? "none";
   return configured === "none" || configured === primary ? null : configured;

@@ -7,7 +7,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535),
   DATABASE_URL: z.string().url(),
   REDIS_URL: z.string().url(),
-  LLM_PROVIDER: z.enum(["openai", "gemini"]).default("gemini"),
+  LLM_PROVIDER: z.enum(["openai", "gemini", "groq"]).default("gemini"),
   LLM_FALLBACK_PROVIDER: z.enum(["groq", "openai", "none"]).default("none"),
   OPENAI_API_KEY: z.string(),
   GEMINI_API_KEY: z.string(),

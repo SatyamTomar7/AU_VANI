@@ -17,6 +17,7 @@ const MAX_EVENTS_PER_WINDOW = 20;
 const RATE_LIMIT_WINDOW_MS = 10_000;
 const MAX_AUDIO_BYTES = 1_000_000;
 const MAX_CALL_DURATION_MS = 30 * 60 * 1000;
+const activeCallClosures = new Set<Promise<void>>();
 const GREETING =
   "Namaste! Main AU Vaani hoon, AU Bank ki AI assistant. You can speak in English, Hindi, or Hinglish, or say 'agent' anytime. How can I help you today?";
 
@@ -144,6 +145,21 @@ function trackOperation(
   context.operations.add(pending);
 }
 
+export async function waitForCallClosures(): Promise<void> {
+  const failures: unknown[] = [];
+  while (activeCallClosures.size > 0) {
+    const results = await Promise.allSettled([...activeCallClosures]);
+    for (const result of results) {
+      if (result.status === "rejected") {
+        failures.push(result.reason);
+      }
+    }
+  }
+  if (failures.length > 0) {
+    throw failures[0];
+  }
+}
+
 async function runTurn(
   socket: Socket,
   context: CallContext,
@@ -205,7 +221,7 @@ async function closeCall(
   if (context.durationTimer) {
     clearTimeout(context.durationTimer);
   }
-  context.closing = (async () => {
+  const pending = (async () => {
     await context.startup?.catch(() => undefined);
     await Promise.all([...context.operations]);
     if (context.auditOpen) {
@@ -216,7 +232,13 @@ async function closeCall(
       socket.emit("call:ended", {});
     }
   })();
-  return context.closing;
+  context.closing = pending;
+  activeCallClosures.add(pending);
+  void pending.then(
+    () => activeCallClosures.delete(pending),
+    () => activeCallClosures.delete(pending),
+  );
+  return pending;
 }
 
 export function registerCallNamespace(io: Server): void {
