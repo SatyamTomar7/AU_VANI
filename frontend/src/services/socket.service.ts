@@ -57,14 +57,32 @@ export type SupervisorSocket = Socket<
 >;
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:4000";
+let callSocket: CallSocket | null = null;
+let supervisorSocket: SupervisorSocket | null = null;
 
 export function createCallSocket(): CallSocket {
-  return io(`${apiUrl}/call`, { autoConnect: false });
+  if (!callSocket) {
+    callSocket = io(`${apiUrl}/call`, { autoConnect: false });
+  } else if (!callSocket.connected && !callSocket.active) {
+    callSocket.removeAllListeners();
+    callSocket.io.removeAllListeners();
+  }
+  return callSocket;
 }
 
 export function createSupervisorSocket(): SupervisorSocket {
-  return io(`${apiUrl}/supervisor`, {
+  supervisorSocket ??= io(`${apiUrl}/supervisor`, {
     autoConnect: false,
     auth: { token: import.meta.env.VITE_ANALYTICS_TOKEN ?? "" },
   });
+  return supervisorSocket;
+}
+
+export function releaseSupervisorSocket(socket: SupervisorSocket): void {
+  if (supervisorSocket !== socket) {
+    return;
+  }
+  socket.removeAllListeners();
+  socket.io.removeAllListeners();
+  socket.disconnect();
 }

@@ -181,3 +181,15 @@ The supervisor namespace requires `{ token: ANALYTICS_TOKEN }` in the Socket.IO 
 |---|---|---|
 | `handoff:incoming` | Server -> supervisor client | `SupervisorContextCard` |
 | `handoff:backlog` | Server -> supervisor client | `SupervisorContextCard[]` (up to 50 recent cards) |
+
+### Phase 7c supervisor workspace
+
+- `frontend/src/components/common/Navbar.tsx` — `export type AppView = "caller" | "supervisor" | "split"; export interface NavbarProps { activeView: AppView; onSelectView(view: AppView): void }; export function Navbar(props: NavbarProps): JSX.Element`
+- `frontend/src/pages/SupervisorPage.tsx` — `export interface SupervisorPageProps { compact?: boolean }; export function SupervisorPage(props: SupervisorPageProps): JSX.Element`
+- `frontend/src/pages/SplitDemoPage.tsx` — `export function SplitDemoPage(): JSX.Element`; mounts the live caller and supervisor panes together.
+- `frontend/src/components/supervisor/DepartmentQueue.tsx` — `export interface DepartmentQueueProps { cards: SupervisorContextCard[]; filter: DepartmentFilter; selectedInteractionId: string | null; unreadByDepartment: Record<Department, number>; onSelectDepartment(filter: DepartmentFilter): void; onSelectInteraction(interactionId: string): void }; export function DepartmentQueue(props: DepartmentQueueProps): JSX.Element`
+- `frontend/src/components/supervisor/ContextCard.tsx` — `export interface ContextCardProps { card: SupervisorContextCard }; export function ContextCard(props: ContextCardProps): JSX.Element`
+- `frontend/src/components/supervisor/AuditLogDrawer.tsx` — `export interface AuditLogDrawerProps { open: boolean; onClose(): void }; export function AuditLogDrawer(props: AuditLogDrawerProps): JSX.Element | null`
+- `frontend/src/components/supervisor/FrictionAnalytics.tsx` — `export function FrictionAnalytics(): JSX.Element`; refreshes automatically every 15 seconds while the document is visible and supports manual refresh.
+- `frontend/src/services/socket.service.ts` — `export function createCallSocket(): CallSocket; export function createSupervisorSocket(): SupervisorSocket; export function releaseSupervisorSocket(socket: SupervisorSocket): void`; socket constructors return module singletons and the release method disconnects the supervisor socket.
+- `backend/src/audit/auditService.ts` — newly appended audit events carry an ISO-8601 `timestamp` in addition to `type` and the privacy-filtered `payload`.

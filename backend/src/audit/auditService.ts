@@ -13,6 +13,7 @@ const criticalEvents = new Set<AuditEventType>([
 ]);
 
 interface AuditEvent {
+  timestamp: string;
   type: AuditEventType;
   payload: Record<string, unknown>;
   integration_mode: typeof INTEGRATION_MODE;
@@ -192,6 +193,7 @@ export async function appendAuditEvent(
 ): Promise<void> {
   const buffer = getBuffer(interactionId);
   buffer.events.push({
+    timestamp: new Date().toISOString(),
     type: event.type,
     payload: sanitizePayload(event.payload),
     integration_mode: INTEGRATION_MODE,

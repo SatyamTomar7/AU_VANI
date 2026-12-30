@@ -39,7 +39,9 @@ const supervisorSlice = createSlice({
   initialState,
   reducers: {
     setHandoffQueue(state, action: PayloadAction<SupervisorContextCard[]>) {
-      state.handoffQueue = action.payload;
+      state.handoffQueue = [...action.payload].sort(
+        (a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp),
+      );
     },
     receiveHandoff(state, action: PayloadAction<SupervisorContextCard>) {
       const card = action.payload;
@@ -48,7 +50,9 @@ const supervisorSlice = createSlice({
         ...state.handoffQueue.filter(
           (existing) => existing.interaction_id !== card.interaction_id,
         ),
-      ].slice(0, 50);
+      ]
+        .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+        .slice(0, 50);
       state.unreadByDepartment[card.department] += 1;
     },
     selectInteraction(state, action: PayloadAction<string | null>) {
@@ -69,6 +73,14 @@ const supervisorSlice = createSlice({
     clearDepartmentUnread(state, action: PayloadAction<Department>) {
       state.unreadByDepartment[action.payload] = 0;
     },
+    clearAllDepartmentUnread(state) {
+      state.unreadByDepartment = {
+        "Fraud Desk": 0,
+        "Cards Team": 0,
+        "Loans Team": 0,
+        "General Support": 0,
+      };
+    },
   },
 });
 
@@ -81,5 +93,6 @@ export const {
   setFrictionAnalytics,
   setDepartmentFilter,
   clearDepartmentUnread,
+  clearAllDepartmentUnread,
 } = supervisorSlice.actions;
 export default supervisorSlice.reducer;
